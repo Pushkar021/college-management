@@ -4,7 +4,7 @@ const StudentAssignment = require("../models/studentAssignment");
 
 const getStudentAssignments = async (req, res) => {
   try {
-    const studentId = req.body.studentId || "67d6e74a96f85fcc29e2e57a"; 
+    const studentId = req.body.studentId || "69b721d16d270b882885915b"; 
 
     const assignments = await StudentAssignment.find({ studentId }).populate(
       "assignmentId"
@@ -47,12 +47,12 @@ const submitAssignment = async (req, res) => {
       public_id: `submissions/${Date.now()}-${req.file.originalname}`,
     });
 
-    if (fs.existsSync(filepath)) {
-      fs.unlinkSync(filepath);
-    }
-
+        if (fs.existsSync(filepath)) {
+              fs.unlinkSync(filepath);
+                  }
+                  
     const { assignmentId } = req.body;
-    const studentId = req.body.studentId || "67d6e74a96f85fcc29e2e57a"; // Assuming user ID is from auth middleware
+    const studentId = req.body.studentId || "69b721d16d270b882885915b"; // Assuming user ID is from auth middleware
 
     let assignment = await StudentAssignment.findOne({
       studentId,
@@ -91,16 +91,16 @@ console.log(
   assignmentId
 );
 
-    let assignment = await StudentAssignment.findOne({
+    let assignment = await StudentAssignment.findOneAndUpdate({
       studentId,
       assignmentId,
-    });
+    },{$set:{status:"checked"}});
 
     if (!assignment) {
       return res.status(404).json({ message: "Assignment not found" });
     }
 
-    assignment.status = "submitted";
+    assignment.status = "Accepted";
     await assignment.save();
 
     res.json({
@@ -116,9 +116,12 @@ console.log(
   }
 };
 
+
+
+
 const getSubmissionStatus = async (req, res) => {
   try {
-    const studentId = req.body.studentId || "67d6e74a96f85fcc29e2e57a"; // Assuming user ID is from auth middleware
+    const studentId = req.body.studentId || "69b721d16d270b882885915b "; // Assuming user ID is from auth middleware
 
     const submissions = await StudentAssignment.find({ studentId }).populate(
       "assignmentId"
@@ -134,10 +137,48 @@ const getSubmissionStatus = async (req, res) => {
   }
 };
 
+const rejectAssignment = async (req, res) => {
+  try {
+    const { assignmentId, studentId } = req.body; // Faculty sends assignmentId and studentId
+console.log(
+  "Searching for assignment with studentId:",
+  studentId,
+  "and assignmentId:",
+  assignmentId
+);
+
+    let assignment = await StudentAssignment.findOneAndUpdate({
+      studentId,
+      assignmentId,
+    },{$set:{status:"Rejected"}});
+
+    if (!assignment) {
+      return res.status(404).json({ message: "Assignment not found" });
+    }
+
+    assignment.status = "Rejected";
+    await assignment.save();
+
+    res.json({
+      message: "Assignment Rejected successfully",
+      assignment,
+    });
+  } catch (error) {
+    console.error("rejection Error:", error);
+    res.status(500).json({
+      error: error.message || "Something went wrong",
+   
+    });
+  }
+};
+
+
+
 module.exports = {
   getStudentAssignments,
   submitAssignment,
   getSubmissionStatus,
   acceptAssignment,
+  rejectAssignment,
   getAllAssignments,
 };

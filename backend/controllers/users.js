@@ -1,62 +1,59 @@
 const User = require("../models/users");
 const jwt = require("jsonwebtoken");
+const bcrypt = require("bcrypt"); // ✅ bcrypt added
 const {
   sendVerificationCodeViaEmail,
   verifyCodeViaEmail,
 } = require("../helpers/emailVerification");
-const { encrypt } = require("../helpers/encryption");
 
 const initiateRegister = async (req, res) => {
-  const { value, type } = req.body;
-  const existingUser = await User.findOne(
-    type === "email" ? { email: value } : { mobile_phone: value }
-  );
+  const { value } = req.body;
 
+  const existingUser = await User.findOne({ email: value });
   if (existingUser)
     return res.status(400).json({ message: "User already exists!" });
-
-  const verificationId =
-    type === "email"
-      ? await sendVerificationCodeViaEmail(value)
-      : await sendVerificationCode(type, value);
-
-  if (!verificationId)
+console.log(value)
+  const verification = await sendVerificationCodeViaEmail(value);
+  if (!verification)
     return res.status(400).json({ message: "Error sending OTP" });
 
   res.json({
     message: "Verification code sent!",
-    verificationId: verificationId._id,
+    verificationId: verification._id, 
   });
 };
 
 const create = async (req, res) => {
   try {
-    const { email, mobile_phone, password, token, verificationId } = req.body;
-    if (!/^[0-9]+$/.test(token))
-      return res.status(400).json({ message: "Invalid OTP" });
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
-      console.log("this is what it is");
-      return res.status(400).json({ message: "User already exists" });
-    }
+    const { email, password, token,first_name,last_name,enrollment,role} = req.body;
 
-    const isVerified = email
-      ? await verifyCodeViaEmail(verificationId, token, email)
-      : false;
+    if (!/^[0-9]{6}$/.test(token))
+      return res.status(400).json({ message: "Invalid OTP" });
+
+    const existingUser = await User.findOne({ email });
+    if (existingUser)
+      return res.status(400).json({ message: "User already exists" });
+
+    const isVerified = await verifyCodeViaEmail(email, token);
     if (!isVerified) return res.status(400).json({ message: "Incorrect OTP" });
+
+    // ✅ Hash the password before saving
+    const hashedPassword = await bcrypt.hash(password, 10);
 
     const user = await User.create({
       email,
-      mobile_phone,
-      password: encrypt(password, "base64"),
+      password: hashedPassword,
+      first_name,last_name,enrollment,role
     });
-    const accessToken = await jwt.sign(
+
+    const accessToken = jwt.sign(
       { _id: user._id, email },
       process.env.JWTSECRET
     );
 
     res.json({ message: "User Created", user, accessToken });
   } catch (err) {
+    console.error("Signup error:", err.message);
     res.status(500).json({ message: err.message });
   }
 };

@@ -13,10 +13,11 @@ const studentAssignmentSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ["pending", "submitted", "checked"],
+    enum: ["pending", "submitted", "checked","Rejected","Accepted"],
     default: "pending",
   },
-  submittedFile: { type: String, default: null }, 
+  submittedFile: { type: String, default: null },
+  month:{type:String,required:false}, 
   uploadedAt: { type: Date, default: Date.now },
 });
 

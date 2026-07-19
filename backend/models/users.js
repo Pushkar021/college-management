@@ -23,6 +23,14 @@ const UserSchema = new Schema(
       enum: ["user", "teacher"],
       default: "user",
     },
+    subbmited:{
+      type:Number,
+      default : 0,
+    },
+    accepted:{
+      type:Number,
+      default:0
+    },
     invalid_jwt: [
       {
         token: { type: String },

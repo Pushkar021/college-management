@@ -1,51 +1,19 @@
-const Otp = require("../models/otp.js");
-const { sendEmail } = require("./sg.js");
+const { sendEmailOTP } = require("./email");
+const { storeOTP, verifyOTP } = require("./otpStore");
 
-const generateOtp = () => {
-  var digits = "0123456789";
-  let OTP = "";
-  for (let i = 0; i < 6; i++) {
-    OTP += digits[Math.floor(Math.random() * 10)];
+async function sendVerificationCodeViaEmail(email) {
+  const otp = Math.floor(100000 + Math.random() * 900000).toString(); // 6-digit OTP
+  const success = await sendEmailOTP(email, otp);
+  if (success) {
+    storeOTP(email, otp);
+    return { _id: email }; // dummy ID for client tracking
+  } else {
+    return null;
   }
-  return OTP;
-};
+}
 
-const sendVerificationCodeViaEmail = async (email) => {
-  const otp = generateOtp();
-  console.log(otp)
+async function verifyCodeViaEmail(email, token) {
+  return verifyOTP(email, token);
+}
 
-  const { VERIFICATION_CODE_TEMPLATE } = process.env; 
-
- await sendEmail(email, VERIFICATION_CODE_TEMPLATE, { otp });
-
-  //Associate otp with email to prevent account hijacking
-  const otpRecord = await Otp.create({ otp :otp,email:email}
-  );
-
-  if (otpRecord) {
-  
-
-    return otpRecord;
-  }
-  return false;
-};
-
-const verifyCodeViaEmail = async (_id, otp,email) => {
-
-  const otpRecord = await Otp.findOne({ _id, otp });
-
-    
-    if (otpRecord) {
-      if(otpRecord.email  && email != otpRecord.email){
-        return false;
-      }
-      await otpRecord.deleteOne();
-      return true;
-    }
-  return false;
-};
-
-module.exports = {
-  sendVerificationCodeViaEmail,
-  verifyCodeViaEmail,
-};
+module.exports = { sendVerificationCodeViaEmail, verifyCodeViaEmail };

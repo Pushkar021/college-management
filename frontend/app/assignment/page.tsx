@@ -12,6 +12,9 @@ export default function Assignment() {
   const [totalFiles, setTotalFiles] = useState<any[]>([]);
   const [subject, setSubject] = useState<string | null>(null);
 
+  // 👇 NEW: track file upload progress
+  const [uploadProgress, setUploadProgress] = useState<number>(0); // ✅ added
+
   const router = useRouter();
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -25,39 +28,59 @@ export default function Assignment() {
       alert("Please select a file");
       return;
     }
+    if (!subject) {
+      alert("Please write subject!");
+      return;
+    }
 
     const formData = new FormData();
     formData.append("file", file);
     formData.append("subject", subject || "");
 
     try {
-      const res = await axios.post("http://localhost:5000/assignments/upload", formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+      const res = await axios.post(
+        "https://studious-palm-tree-r44qq6rg9qrghpv75-5000.app.github.dev/assignments/upload",
+        formData,
+        {
+          headers: { "Content-Type": "multipart/form-data" },
+          // 👇 NEW: axios upload progress
+          onUploadProgress: (progressEvent) => { // ✅ added
+            const percent = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+            setUploadProgress(percent); // ✅ update progress
+          },
+        }
+      );
 
       setUploadUrl(res.data.url);
+      setFile(null);
+      setSubject(null)
+      setUploadProgress(0); // ✅ reset progress after complete
       toast.success("PDF uploaded successfully on the server!");
     } catch (error) {
       console.error("Upload failed", error);
+      setUploadProgress(0); // ✅ reset on failure
       toast.error("Upload failed!");
     }
   };
 
- useEffect(() => {
+  useEffect(() => {
     const fetchAssignments = async () => {
-        try {
-            const response = await axios.get("http://localhost:5000/assignments/");
-            console.log("Response Data:", response.data);
-            setTotalFiles(response.data.data);
-            setLoading(false);
-        } catch (error) {
-            console.error("Error fetching assignments:", error);
-            setLoading(false);
-        }
+      try {
+        const response = await axios.get(
+          "https://studious-palm-tree-r44qq6rg9qrghpv75-5000.app.github.dev/assignments/"
+        );
+        console.log("Response Data:", response.data);
+        setTotalFiles(response.data.data);
+        setLoading(false);
+      } catch (error) {
+        console.error("Error fetching assignments:", error);
+        setLoading(false);
+      }
     };
 
     fetchAssignments();
-}, []);
+  }, []);
+
   return (
     <div className="p-6 flex-row justify-center">
       <Toaster />
@@ -81,17 +104,32 @@ export default function Assignment() {
         Upload PDF
       </button>
 
+      {/* ✅ NEW: Show upload progress bar if uploading */}
+      {uploadProgress > 0 && (
+        <div className="w-full max-w-md mt-4 bg-gray-200 rounded-full h-4">
+          <div
+            className="bg-green-500 h-4 rounded-full transition-all duration-300"
+            style={{ width: `${uploadProgress}%` }}
+          ></div>
+        </div>
+      )}
+
       <div className="p-6 max-w-lg mx-auto shadow-lg rounded-lg mt-6">
         <h2 className="text-2xl font-bold mb-4">Uploaded Files</h2>
         {loading ? (
           <p>Loading...</p>
         ) : (
           <>
-            <p className="mb-2">Total Files: <strong>{totalFiles.length}</strong></p>
+            <p className="mb-2">
+              Total Files: <strong>{totalFiles.length}</strong>
+            </p>
             <ul className="space-y-3">
               {totalFiles.length > 0 ? (
                 totalFiles.map((file) => (
-                  <li key={file._id} className="flex justify-between items-center p-2 border rounded-md">
+                  <li
+                    key={file._id}
+                    className="flex justify-between items-center p-2 border rounded-md"
+                  >
                     <span className="font-medium">{file.filename}</span>
                     <span className="font-medium ml-3">{file.subject}</span>
                     <a href={file.url} target="_blank" rel="noopener noreferrer">

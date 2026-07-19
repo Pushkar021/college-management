@@ -1,22 +1,53 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-
+import axios from "axios";
 export default function Login() {
   const router = useRouter();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+const [email, setEmail] = useState<string>("");
+const [password, setPassword] = useState<string>("");
+   const [loggedin,setloggedin] = useState<Boolean|null>(null)
+   const [error,seterror] = useState("")
 
-  // Login function
-  const handleLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    
-      //login logic
+  useEffect(() => {
+    const token = localStorage.getItem("JWT");
+    setloggedin(!!token);
+  }, []);
+
+  useEffect(() => {
+    if (loggedin) {
       router.push("/dashboard");
-      // temp
-      localStorage.setItem("role", "student"); 
-    
-  };
+    }
+  }, [loggedin]);
+
+   
+
+   const handleLogin = async (e: React.FormEvent) => {
+  e.preventDefault();
+  seterror(""); // clear previous error
+
+  try {
+    const res = await axios.post("https://studious-palm-tree-r44qq6rg9qrghpv75-5000.app.github.dev/user/login", {
+      email,
+      password
+    });
+
+    const token = res.data.accessToken;
+    localStorage.setItem("JWT", "Bearer " + token);
+    localStorage.setItem("role", "student");
+    router.push("/dashboard");
+
+  } catch (err) {
+    // Axios error structure
+    if (axios.isAxiosError(err)) {
+      const message = err.response?.data?.message || "Login failed. Please try again.";
+      seterror(message);
+    } else {
+      seterror("Something went wrong. Please try again.");
+    }
+  }
+};
+
 
   return (
     <div className="h-screen flex items-center justify-center bg-gray-100">
@@ -52,6 +83,7 @@ export default function Login() {
                   
             </div>
 
+            {error && <p className="text-red-500 text-sm">{error}</p>}
 
           {/* Submit Button */}
           <button type="submit" className="w-full bg-blue-500 text-white p-2 rounded mt-4 hover:bg-blue-600 transition">

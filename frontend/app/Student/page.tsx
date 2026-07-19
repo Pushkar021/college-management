@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import axios from "axios";
+import Assignment from "../assignment/page";
+import { ClientPageRoot } from "next/dist/client/components/client-page";
 
 export default function StudentAssignments() {
   const [assignments, setAssignments] = useState<any[]>([]);
@@ -10,8 +12,9 @@ export default function StudentAssignments() {
 
   const fetchAssignments = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/submissions/assignments");
+      const res = await axios.get("https://studious-palm-tree-r44qq6rg9qrghpv75-5000.app.github.dev/submissions/assignments");
       setAssignments(res.data);
+      console.log(assignments)
     } catch (error) {
       console.error("Error fetching assignments:", error);
     }
@@ -38,16 +41,21 @@ export default function StudentAssignments() {
     formData.append("assignmentId", selectedAssignment);
 
     try {
-      const res = await axios.post("http://localhost:5000/submissions/submit", formData, {
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
-      });
+      const res = await axios.post(
+        "https://studious-palm-tree-r44qq6rg9qrghpv75-5000.app.github.dev/submissions/submit",
+        formData,
+        {
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
+        }
+      );
 
       setStatus("Submitted successfully!");
-      fetchAssignments(); // Re-fetch assignments to update the status
+      fetchAssignments();
     } catch (error) {
       console.error("Error submitting assignment:", error);
+      console.log(error)
       setStatus("Submission failed. Try again.");
     }
   };
@@ -67,9 +75,14 @@ export default function StudentAssignments() {
             className="w-full p-2 border rounded-md text-black"
           >
             <option value="">Select Assignment</option>
-            {assignments.map((assignment) => (
-              <option key={assignment._id} value={assignment.assignmentId._id}>
-                {assignment.assignmentId.filename} - {assignment.assignmentId.subject}
+            {assignments.filter(assignment=>assignment.status!="checked")
+            .map((assignment) => (
+              <option
+                key={assignment._id}
+                value={assignment.assignmentId?._id || "N/A"}
+              >
+                {assignment.assignmentId?.filename || "Unknown"} -{" "}
+                {assignment.assignmentId?.subject || "Unknown"}
               </option>
             ))}
           </select>
@@ -103,7 +116,7 @@ export default function StudentAssignments() {
             key={assignment._id}
             className="flex justify-between items-center p-3 border rounded-md shadow-md"
           >
-            <span className="font-medium">{assignment.assignmentId.filename}</span>
+            <span className="font-medium">{assignment.assignmentId?.filename || "Unknown"}</span>
             <span className="font-medium ml-3">{assignment.status}</span>
           </div>
         ))}

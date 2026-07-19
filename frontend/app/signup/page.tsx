@@ -1,163 +1,228 @@
-"use client"
-import { useState } from "react"
-import { useRouter } from "next/navigation"
+"use client";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import axios from "axios";
 
-export default function SignUp(){
+export default function SignUp() {
+  const router = useRouter();
 
-    const router= useRouter();
-    const [userName,setUserName]= useState("");
-    const [email,setEmail] = useState("");
-    const [password,setPassword]=useState("");
-    const [confirmPassword, setConfirmPassword]= useState("");
-    const [role,setRole]=useState("");
-    const [enrollment, setEnrollment] = useState("");
-    const [error, setError] = useState("");
+  const [email, setEmail] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [token, setToken] = useState("");
 
-    const regex = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,16}$/;
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordError, setPasswordError] = useState("");
 
-    //check if username exists
+  const [role, setRole] = useState("");
+  const [enrollment, setEnrollment] = useState("");
+  const [firstname, setFirstname] = useState("");
+  const [lastname, setLastname] = useState("");
 
-    //password validation function
-    const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const value = e.target.value;
-        setPassword(value);
-        setError(regex.test(value) ? "" : "Password must be 8-16 characters and include at least one letter, number, and special character.");
-      };
+  const [error, setError] = useState("");
+  const [loggedin, setLoggedin] = useState<boolean | null>(null);
 
-     // signup function
-     const handleSignUp=async(e: React.FormEvent)=>{
-        e.preventDefault();
+  const regex =
+    /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,16}$/;
 
-        if(!regex.test(password)){
+  // check login
+  useEffect(() => {
+    const is = localStorage.getItem("JWT");
+    setLoggedin(!!is);
+  }, []);
 
+  useEffect(() => {
+    if (loggedin) router.push("/dashboard");
+  }, [loggedin, router]);
+
+  const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setPassword(value);
+
+    if (!regex.test(value)) {
+      setPasswordError(
+        "Password must be 8-16 characters with letter, number, and special character."
+      );
+    } else {
+      setPasswordError("");
+    }
+  };
+
+  const handleSendOTP = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+
+    if (!email.includes("@")) {
+      setError("Enter a valid email address");
+      return;
+    }
+
+    try {
+      await axios.post(
+        "https://studious-palm-tree-r44qq6rg9qrghpv75-5000.app.github.dev/user/initiate/register",
+        { value: email }
+      );
+      setOtpSent(true);
+    } catch (err: any) {
+      setError(err?.response?.data?.message || "Failed to send OTP");
+    }
+  };
+
+  const handleSignUp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+
+    if (!regex.test(password)) {
+      setError("Password does not meet requirements");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setError("Passwords do not match");
+      return;
+    }
+
+    if (!role) {
+      setError("Please select a role");
+      return;
+    }
+
+    if (role === "Student" && !/^\d{12}$/.test(enrollment)) {
+      setError("Enter a valid 12-digit enrollment number");
+      return;
+    }
+
+    if (!token || token.length !== 6) {
+      setError("Enter valid 6-digit OTP");
+      return;
+    }
+
+    try {
+      const res = await axios.post(
+        "https://studious-palm-tree-r44qq6rg9qrghpv75-5000.app.github.dev/user/",
+        {
+          email,
+          password,
+          token,
+          role: role.toLowerCase(),
+          enrollment: role === "Student" ? enrollment : "",
+          first_name: firstname,
+          last_name: lastname,
         }
+      );
 
-        if (password !== confirmPassword) {
-            setError("Confirm Password!");
-            return;
-        }
-        if (role === "Student" && !/^\d{12}$/.test(enrollment)) {
-            setError("Enter a valid 12-digit enrollment number.");
-            return;
-        }
+      localStorage.setItem("JWT", "Bearer " + res.data.accessToken);
+      localStorage.setItem("role", role.toLowerCase());
 
-        // Check if enrollment number already exists
+      router.push("/dashboard");
+    } catch (err: any) {
+      setError(err?.response?.data?.message || "Signup failed");
+    }
+  };
 
-        setError("");
-          // Send signup request to backend
-                // const res = await fetch("/api/signup", {
-                //     method: "POST",
-                //     headers: { "Content-Type": "application/json" },
-                //     body: JSON.stringify({ userName, email, password, role, enrollment }),
-                // });
+  return (
+    <div className="h-screen flex items-center justify-center bg-gray-50">
+      <div className="bg-white p-6 rounded-lg shadow-md w-full max-w-sm text-black">
+        <h1 className="text-xl font-semibold mb-4 text-center">Create Account</h1>
 
-                // if (res.ok) {
-                //     
-                //     router.push(`/verify-otp?email=${email}`);
-                // } else {
-                //     setError("Signup failed. Try again.");
-                // }
+        {!otpSent ? (
+          <form onSubmit={handleSendOTP}>
+            <label>Email</label>
+            <input
+              type="email"
+              className="w-full p-2 border rounded-md mt-1 mb-4"
+              placeholder="Enter your email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
 
-        router.push(`/verify-otp?email=${encodeURIComponent(email)}`);
-    };
+            {error && <p className="text-red-500 text-sm">{error}</p>}
 
-    return(
-        <div className="h-screen flex items-center justify-center">
-            <div className="bg-white p-8 mt-4 mb-4 rounded-lg shadow-md w-full max-w-md">
-                <h1 className="font-medium text-2xl">Sign Up</h1>
-                <form onSubmit={handleSignUp}>
+            <button
+              type="submit"
+              className="w-full bg-blue-500 text-white p-2 rounded hover:bg-blue-600"
+            >
+              Send OTP
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={handleSignUp}>
+            <label>OTP</label>
+            <input
+              type="text"
+              className="w-full p-2 border rounded-md mt-1 mb-3"
+              value={token}
+              onChange={(e) => setToken(e.target.value)}
+              placeholder="6-digit OTP"
+            />
 
-                    {/* Username input */}
-                    <div className="mb-4 mt-4">
-                        <label className="">Username</label>
-                        <input
-                        type="text"
-                        className="w-full p-2 border border-gray-300 rounded-md mt-1"
-                        placeholder="Enter a username"
-                        value={userName}
-                        onChange={(e) => setUserName(e.target.value)}
-                        required
-                        />
-                    </div>
+            <label>First Name</label>
+            <input
+              className="w-full p-2 border rounded-md mt-1 mb-3"
+              value={firstname}
+              onChange={(e) => setFirstname(e.target.value)}
+            />
 
-                    {/* Email Input */}
-                    <div className="mb-4">
-                        <label className="block font-medium">Email</label>
-                        <input
-                        type="email"
-                        className="w-full p-2 border border-gray-300 rounded-md mt-1"
-                        placeholder="Enter email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        required
-                        />
-                    </div>
+            <label>Last Name</label>
+            <input
+              className="w-full p-2 border rounded-md mt-1 mb-3"
+              value={lastname}
+              onChange={(e) => setLastname(e.target.value)}
+            />
 
-                    {/*Password and confirmation*/}
-                    <div className="mb-4 mt-4">
-                        <label className="">Password</label>
-                        <input
-                        type="password"
-                        name="password"
-                        className="w-full p-2 border border-gray-300 rounded-md mt-1"
-                        placeholder="Set a Password "
-                        title="Password must be 8-16 characters long and include at least one letter, one number, and one special character."
-                        value={password}
-                        onChange={handlePasswordChange}
-                        required
-                        />
-                         
-                    </div>
-                    <div className="mb-4 mt-4">
-                        <label className="">Password Confirmation</label>
-                        <input
-                        type="password"
-                        name="confirmPassword"
-                        className="w-full p-2 border border-gray-300 rounded-md mt-1"
-                        placeholder="Set a Password "
-                        title="Password must be 8-16 characters long and include at least one letter, one number, and one special character."
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        required
-                        />
-                    </div>
-                    <div className="mb-4 mt-4">
-                        <label className="">Role</label>
-                        <select
-                        value={role}
-                        onChange={(e) => setRole(e.target.value)}
-                        className="w-full p-2 border border-gray-300 rounded-md mt-1"
-                        required
-                        >
-                        <option value="">Select Role</option>
-                        <option value="Student">Student</option>
-                        <option value="Teacher">Teacher</option>
-                        </select>
-                    </div>
+            <label>Password</label>
+            <input
+              type="password"
+              className="w-full p-2 border rounded-md mt-1 mb-1"
+              value={password}
+              onChange={handlePasswordChange}
+            />
+            {passwordError && (
+              <p className="text-red-500 text-xs mb-2">{passwordError}</p>
+            )}
 
-                    {role === "Student" && (
-                        <div className="mb-4 mt-4">
-                        <label className="">Enrollment Number</label>
-                        <input
-                            type="text"
-                            value={enrollment}
-                            onChange={(e) => setEnrollment(e.target.value)}
-                            className="w-full p-2 border border-gray-300 rounded-md mt-1"
-                            required
-                        />
-                        </div>
-                    )}
+            <label>Confirm Password</label>
+            <input
+              type="password"
+              className="w-full p-2 border rounded-md mt-1 mb-3"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+            />
 
-                     {error && <p className="text-red-500 text-sm">{error}</p>}
+            <label>Role</label>
+            <select
+              value={role}
+              onChange={(e) => setRole(e.target.value)}
+              className="w-full p-2 border rounded-md mt-1 mb-3"
+            >
+              <option value="">Select Role</option>
+              <option value="Student">Student</option>
+              <option value="Teacher">Teacher</option>
+            </select>
 
-                    <button type="submit" className="w-full bg-blue-500 text-white p-2 rounded mt-4 hover:bg-blue-600 transition">
-                        Sign Up
-                    </button>
-                    <p className="mt-4 text-center text-sm">
-                        Already have an account? <a href="/" className="text-blue-500">Login</a>
-                    </p>
-                </form>
-            </div>
-        </div>
-    )
+            {role === "Student" && (
+              <>
+                <label>Enrollment Number</label>
+                <input
+                  className="w-full p-2 border rounded-md mt-1 mb-3"
+                  value={enrollment}
+                  onChange={(e) => setEnrollment(e.target.value)}
+                />
+              </>
+            )}
+
+            {error && <p className="text-red-500 text-sm">{error}</p>}
+
+            <button
+              type="submit"
+              className="w-full bg-blue-500 text-white p-2 rounded mt-2 hover:bg-blue-600"
+            >
+              Complete Sign Up
+            </button>
+          </form>
+        )}
+      </div>
+    </div>
+  );
 }
