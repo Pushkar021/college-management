@@ -55,6 +55,10 @@ Open the local URL printed by Next.js, usually [localhost:3000](http://localhost
 2. In a separate browser profile, enroll a student account and upload a sample PDF.
 3. Review the PDF as faculty, then refresh the student view to check the updated status.
 
+## My contributions
+
+I worked on the PDF submission flow in this collaborative project. You can follow my changes from the [upload routes](https://github.com/Pushkar021/college-management/commit/5d69102) and [PDF retrieval](https://github.com/Pushkar021/college-management/commit/0ae4349) to the [frontend upload form](https://github.com/Pushkar021/college-management/commit/be9d5c1). I also documented the [local setup and review workflow](https://github.com/Pushkar021/college-management/commit/0465e83).
+
 ## Contributing
 
 See the [contribution guide](CONTRIBUTING.md) for local checks and pull request instructions. This repository is a fork of [srishtiahuja26/college-management](https://github.com/srishtiahuja26/college-management).
