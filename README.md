@@ -57,7 +57,7 @@ Open the local URL printed by Next.js, usually [localhost:3000](http://localhost
 
 ## My contributions
 
-I worked on the PDF submission flow in this collaborative project. You can follow my changes from the [upload routes](https://github.com/Pushkar021/college-management/commit/5d69102) and [PDF retrieval](https://github.com/Pushkar021/college-management/commit/0ae4349) to the [frontend upload form](https://github.com/Pushkar021/college-management/commit/be9d5c1). I also documented the [local setup and review workflow](https://github.com/Pushkar021/college-management/commit/0465e83).
+I built the assignment management application across the frontend and backend, including the student and faculty dashboards, role-based access and PDF submission workflow. You can follow my changes from the [upload routes](https://github.com/Pushkar021/college-management/commit/5d69102) and [PDF retrieval](https://github.com/Pushkar021/college-management/commit/0ae4349) to the [frontend upload form](https://github.com/Pushkar021/college-management/commit/be9d5c1). I also documented the [local setup and review workflow](https://github.com/Pushkar021/college-management/commit/0465e83).
 
 ## Contributing
 
